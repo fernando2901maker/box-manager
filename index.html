@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172554"><meta name="description" content="Gestión de inventario de cajas">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Box Manager</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f3f5f9}*{box-sizing:border-box}body{margin:0;padding:0 0 28px}.top{background:#172554;color:white;padding:22px 18px 18px;border-radius:0 0 22px 22px}.top h1{margin:0;font-size:25px}.top p{margin:4px 0 0;color:#cbd5e1;font-size:13px}.wrap{max-width:760px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tile,section,.panel{background:white;border:1px solid #e1e6ef;border-radius:16px;padding:15px;box-shadow:0 2px 8px #14213d0a}.tile{min-height:95px;text-align:left;font-size:16px;font-weight:700;color:#172033}.tile span{display:block;font-size:25px;margin-bottom:6px}.muted{color:#64748b;font-size:13px}.hidden{display:none!important}button,.btn{border:0;border-radius:11px;background:#1d4ed8;color:white;padding:12px 14px;font-weight:650;font-size:14px;cursor:pointer}button.secondary{background:#e8eefc;color:#1e3a8a}button.danger{background:#fee2e2;color:#991b1b}button.ghost{background:#f1f5f9;color:#334155}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.field{margin:10px 0}label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}input,textarea,select{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px;font:inherit;background:white}textarea{min-height:72px}h2{font-size:19px;margin:0 0 12px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.item{border-top:1px solid #edf0f5;padding:12px 0}.item strong{display:block}.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#dcfce7;color:#166534}.tag.miss{background:#fee2e2;color:#991b1b}.nav{display:flex;gap:8px;overflow:auto;margin:14px 0}.nav button{white-space:nowrap}.notice{padding:11px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px}.small{font-size:12px}.item-actions{display:flex;gap:6px}.item-actions button{padding:8px 10px;font-size:12px}
+</style>
+</head>
+<body>
+<header class="top"><h1>BOX MANAGER</h1><p>Inventario y órdenes de cajas</p></header>
+<main class="wrap">
+<div id="home">
+ <div class="grid">
+  <button class="tile" onclick="show('form')"><span>➕</span>Agregar / editar<small class="muted">Registrar cajas y productos</small></button>
+  <button class="tile" onclick="show('order')"><span>📷</span>Nueva orden<small class="muted">Leer códigos desde una foto</small></button>
+  <button class="tile" onclick="show('inventory')"><span>📦</span>BOX<small class="muted">Inventario, búsqueda y filtros</small></button>
+  <button class="tile" onclick="show('help')"><span>ℹ️</span>Ayuda<small class="muted">Uso y copias de seguridad</small></button>
+ </div>
+ <section style="margin-top:14px"><div class="row"><b>Resumen</b><span class="muted">Este teléfono</span></div><h2 id="count" style="margin:8px 0 0">0 productos</h2><p class="muted">Los datos se guardan en el almacenamiento de este navegador.</p></section>
+</div>
+<section id="form" class="hidden">
+ <div class="row"><h2 id="formTitle">Agregar producto</h2><button class="ghost" onclick="show('home')">Volver</button></div>
+ <input id="editId" type="hidden">
+ <div class="field"><label>Código único *</label><input id="code" placeholder="Ej. BX-1025"></div>
+ <div class="field"><label>Nombre del producto</label><input id="name" placeholder="Nombre"></div>
+ <div class="grid">
+  <div class="field"><label>Peso (kg)</label><input id="weight" type="number" step="any"></div>
+  <div class="field"><label>Largo (cm)</label><input id="length" type="number" step="any"></div>
+  <div class="field"><label>Ancho (cm)</label><input id="width" type="number" step="any"></div>
+  <div class="field"><label>Alto (cm)</label><input id="height" type="number" step="any"></div>
+ </div>
+ <div class="field"><label>Descripción</label><input id="description" placeholder="Descripción breve"></div>
+ <div class="field"><label>Especificaciones / detalles</label><textarea id="details" placeholder="Material, fragilidad, observaciones..."></textarea></div>
+ <div class="actions"><button onclick="saveItem()">Guardar producto</button><button class="secondary" onclick="clearForm()">Limpiar</button></div>
+ <p class="muted small">El código debe ser único. Los campos de dimensiones y peso son opcionales.</p>
+</section>
+<section id="inventory" class="hidden">
+ <div class="row"><h2>BOX · Inventario</h2><button class="ghost" onclick="show('home')">Volver</button></div>
+ <div class="field"><input id="search" placeholder="Buscar código, nombre o descripción..." oninput="renderInventory()"></div>
+ <div class="grid">
+  <div class="field"><label>Ordenar por</label><select id="sort" onchange="renderInventory()"><option value="code">Código</option><option value="weight">Peso</option><option value="length">Largo</option><option value="width">Ancho</option><option value="height">Alto</option><option value="volume">Volumen</option><option value="description">Descripción</option></select></div>
+  <div class="field"><label>Dirección</label><select id="direction" onchange="renderInventory()"><option value="asc">Menor a mayor</option><option value="desc">Mayor a menor</option></select></div>
+ </div>
+ <div id="inventoryList"></div>
+ <div class="actions"><button onclick="show('form')">＋ Agregar producto</button><button class="secondary" onclick="exportData()">Exportar respaldo</button></div>
+ <div class="field"><label>Restaurar respaldo JSON</label><input type="file" accept="application/json" onchange="importData(event)"></div>
+</section>
+<section id="order" class="hidden">
+ <div class="row"><h2>Nueva orden</h2><button class="ghost" onclick="show('home')">Volver</button></div>
+ <p class="muted">Fotografía o selecciona una imagen de la hoja con los códigos impresos, uno debajo del otro.</p>
+ <div class="field"><label>Foto de la lista</label><input id="photo" type="file" accept="image/*" capture="environment"></div>
+ <div id="ocrStatus" class="muted small"></div>
+ <div class="field"><label>Códigos reconocidos (puedes corregirlos)</label><textarea id="codes" placeholder="BX-1025&#10;BX-1089&#10;BX-2041"></textarea></div>
+ <div class="actions"><button onclick="readPhoto()">Leer fotografía</button><button class="secondary" onclick="matchCodes()">Buscar códigos</button></div>
+ <div id="orderResults" style="margin-top:12px"></div>
+</section>
+<section id="help" class="hidden">
+ <div class="row"><h2>Ayuda</h2><button class="ghost" onclick="show('home')">Volver</button></div>
+ <p><b>Datos:</b> el inventario se guarda localmente en este navegador y en este teléfono. No se sincroniza automáticamente con otros dispositivos.</p>
+ <p><b>Respaldo:</b> entra en BOX y pulsa “Exportar respaldo”. Guarda el archivo en un lugar seguro. Para recuperar, selecciona el archivo JSON en “Restaurar respaldo”.</p>
+ <p><b>Escaneo:</b> la lectura de texto requiere conexión a internet la primera vez para cargar el motor OCR. Revisa los códigos reconocidos antes de buscarlos.</p>
+ <p class="notice">No borres los datos del sitio/navegador sin antes exportar un respaldo.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const KEY='boxmanager_items_v1';let items=JSON.parse(localStorage.getItem(KEY)||'[]');
+function persist(){localStorage.setItem(KEY,JSON.stringify(items));document.getElementById('count').textContent=items.length+' productos';}
+function show(id){['home','form','inventory','order','help'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));if(id==='inventory')renderInventory();if(id==='form'&&!document.getElementById('editId').value)clearForm();}
+function val(id){return document.getElementById(id).value.trim()}
+function clearForm(){['editId','code','name','weight','length','width','height','description','details'].forEach(x=>document.getElementById(x).value='');document.getElementById('formTitle').textContent='Agregar producto'}
+function saveItem(){let code=val('code').toUpperCase();if(!code){alert('El código es obligatorio.');return}let id=val('editId');if(items.some(x=>x.code===code&&x.id!==id)){alert('Ese código ya existe.');return}
+let obj={id:id||crypto.randomUUID(),code,name:val('name'),weight:num('weight'),length:num('length'),width:num('width'),height:num('height'),description:val('description'),details:val('details')};if(id)items=items.map(x=>x.id===id?obj:x);else items.push(obj);persist();clearForm();alert('Producto guardado.');show('inventory')}
+function num(id){let v=val(id);return v===''?null:Number(v)}
+function editItem(id){let x=items.find(a=>a.id===id);if(!x)return;show('form');document.getElementById('formTitle').textContent='Modificar producto';Object.entries({editId:'id',code:'code',name:'name',weight:'weight',length:'length',width:'width',height:'height',description:'description',details:'details'}).forEach(([a,b])=>document.getElementById(a).value=x[b]??'')}
+function deleteItem(id){let x=items.find(a=>a.id===id);if(!x)return;if(confirm('¿Mover '+x.code+' a la papelera?')){items=items.filter(a=>a.id!==id);let trash=JSON.parse(localStorage.getItem('boxmanager_trash')||'[]');trash.push({...x,deletedAt:new Date().toISOString()});localStorage.setItem('boxmanager_trash',JSON.stringify(trash));persist();renderInventory()}}
+function renderInventory(){let q=val('search').toLowerCase(),s=val('sort')||'code',d=val('direction')||'asc';let a=items.filter(x=>[x.code,x.name,x.description,x.details].join(' ').toLowerCase().includes(q));a.sort((x,y)=>{let vx=s==='volume'?(x.length||0)*(x.width||0)*(x.height||0):x[s],vy=s==='volume'?(y.length||0)*(y.width||0)*(y.height||0):y[s];if(vx==null)return 1;if(vy==null)return -1;return (typeof vx==='number'&&typeof vy==='number'?vx-vy:String(vx).localeCompare(String(vy),'es'))*(d==='asc'?1:-1)});document.getElementById('inventoryList').innerHTML=a.length?a.map(x=>`<div class="item"><div class="row"><div><strong>${esc(x.code)} · ${esc(x.name||'Sin nombre')}</strong><div class="muted">${x.weight??'—'} kg · ${x.length??'—'} × ${x.width??'—'} × ${x.height??'—'} cm · Vol. ${((x.length||0)*(x.width||0)*(x.height||0)).toLocaleString()} cm³</div><div class="muted">${esc(x.description||'')} ${esc(x.details||'')}</div></div><div class="item-actions"><button class="secondary" onclick="editItem('${x.id}')">Editar</button><button class="danger" onclick="deleteItem('${x.id}')">Eliminar</button></div></div></div>`).join(''):'<p class="muted">No hay productos que coincidan.</p>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function readPhoto(){let f=document.getElementById('photo').files[0];if(!f){alert('Primero toma o selecciona una foto.');return}let st=document.getElementById('ocrStatus');st.textContent='Leyendo imagen…';try{if(!window.Tesseract)throw Error('No se pudo cargar el lector OCR. Revisa tu conexión.');let r=await Tesseract.recognize(f,'eng');let lines=r.data.text.split(/\n/).map(x=>x.trim()).filter(Boolean);document.getElementById('codes').value=lines.join('\n');st.textContent='Lectura terminada. Revisa y corrige los códigos antes de buscar.'}catch(e){st.textContent=e.message||'No se pudo leer la foto.'}}
+function matchCodes(){let raw=val('codes').split(/\n|,|;|\s+/).map(x=>x.trim().toUpperCase()).filter(Boolean);let codes=[...new Set(raw)];let found=[],missing=[];codes.forEach(c=>{let x=items.find(i=>i.code===c);(x?found:missing).push(x||c)});let out=document.getElementById('orderResults');out.innerHTML=`<h3>Encontrados: ${found.length} · No registrados: ${missing.length}</h3>`+(found.length?found.map(x=>`<div class="item"><strong>${esc(x.code)} · ${esc(x.name||'')}</strong><div class="muted">${x.weight??'—'} kg · ${x.length??'—'} × ${x.width??'—'} × ${x.height??'—'} cm</div></div>`).join(''):'')+(missing.length?'<div class="notice"><b>Códigos no registrados</b>'+missing.map(c=>`<div class="row" style="margin-top:8px"><b>${esc(c)}</b><button onclick="addMissing('${esc(c)}')">＋ Agregar producto</button></div>`).join('')+'</div>':'');}
+function addMissing(code){clearForm();document.getElementById('code').value=code;show('form')}
+function exportData(){let blob=new Blob([JSON.stringify({items,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='box-manager-respaldo.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let o=JSON.parse(r.result),arr=Array.isArray(o)?o:o.items;if(!Array.isArray(arr))throw Error();if(confirm('¿Reemplazar el inventario actual con '+arr.length+' productos?')){items=arr;persist();renderInventory();alert('Respaldo restaurado.')}}catch{alert('Archivo de respaldo no válido.')}};r.readAsText(f)}
+persist();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
